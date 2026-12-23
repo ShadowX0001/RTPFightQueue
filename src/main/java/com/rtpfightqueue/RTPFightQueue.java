@@ -870,6 +870,16 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
             switch (args[0].toLowerCase()) {
 
+                case "help" -> {
+                    player.sendMessage(color("&6&lShadowXRTPQ &7Commands:"));
+                    player.sendMessage(color("&e/rtpq join &7- Join queue"));
+                    player.sendMessage(color("&e/rtpq leave &7- Leave queue"));
+                    player.sendMessage(color("&e/rtpq status &7- Queue status"));
+                    if (player.hasPermission("rtpqueue.admin")) {
+                        player.sendMessage(color("&c/rtpq players, clear, kick <player>, start, reload &7- Admin"));
+                    }
+                }
+
                 case "join" -> {
 
                     if (queue.add(
@@ -893,10 +903,84 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                     updateActionbar();
                 }
 
-                case "status" ->
-                        player.sendMessage(
-                                "Queue: " + queue.size()
-                        );
+                case "status" -> {
+                    player.sendMessage(color("&6Queue: &f" + queue.size()
+                            + " &8| &7Countdown: &f" + (countdown == null ? "inactive" : "running")));
+                }
+
+                case "players" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    String names = queue.stream()
+                            .map(Bukkit::getPlayer)
+                            .filter(Objects::nonNull)
+                            .map(Player::getName)
+                            .reduce((a, b) -> a + ", " + b)
+                            .orElse("Nobody");
+                    player.sendMessage(color("&6Queued players (&f" + queue.size() + "&6): &f" + names));
+                }
+
+                case "clear" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    queue.clear();
+                    inside.clear();
+                    if (countdown != null) {
+                        countdown.cancel();
+                        countdown = null;
+                    }
+                    updateActionbar();
+                    player.sendMessage(color("&aQueue cleared."));
+                }
+
+                case "kick" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    if (args.length < 2) {
+                        player.sendMessage(color("&cUsage: /rtpq kick <player>"));
+                        return true;
+                    }
+                    Player target = Bukkit.getPlayerExact(args[1]);
+                    if (target == null || !queue.remove(target.getUniqueId())) {
+                        player.sendMessage(color("&cThat player is not online or not queued."));
+                        return true;
+                    }
+                    inside.remove(target.getUniqueId());
+                    send(target, "left");
+                    player.sendMessage(color("&aRemoved &f" + target.getName() + " &afrom the queue."));
+                    updateActionbar();
+                }
+
+                case "start" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    if (queue.isEmpty()) {
+                        player.sendMessage(color("&cThe queue is empty."));
+                        return true;
+                    }
+                    if (countdown != null) {
+                        countdown.cancel();
+                        countdown = null;
+                    }
+                    startFight();
+                }
+
+                case "reload" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    reloadConfig();
+                    send(player, "reloaded");
+                }
 
                 default ->
                         openGui(player);
@@ -1025,11 +1109,13 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         if (command.getName()
                 .equalsIgnoreCase("rtpqueue")) {
 
-            return List.of(
-                    "join",
-                    "leave",
-                    "status"
-            );
+            List<String> suggestions = new ArrayList<>(List.of("join", "leave", "status", "help"));
+            if (sender.hasPermission("rtpqueue.admin")) {
+                suggestions.addAll(List.of("players", "clear", "kick", "start", "reload"));
+            }
+            return suggestions.stream()
+                    .filter(value -> value.startsWith(args[0].toLowerCase()))
+                    .toList();
         }
 
         return List.of(
