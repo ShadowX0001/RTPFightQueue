@@ -18,6 +18,9 @@ import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -32,6 +35,20 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
     @Override
     public void onEnable() {
+        File legacyConfig = new File(getDataFolder().getParentFile(), "RTPFightQueue/config.yml");
+        File currentConfig = new File(getDataFolder(), "config.yml");
+
+        if (!currentConfig.exists() && legacyConfig.isFile()) {
+            getDataFolder().mkdirs();
+            try {
+                Files.copy(legacyConfig.toPath(), currentConfig.toPath());
+                getLogger().info("Migrated configuration from the previous RTPFightQueue folder.");
+            } catch (IOException exception) {
+                getLogger().log(java.util.logging.Level.WARNING,
+                        "Could not migrate the old RTPFightQueue configuration.", exception);
+            }
+        }
+
         saveDefaultConfig();
 
         getServer().getPluginManager().registerEvents(this, this);
