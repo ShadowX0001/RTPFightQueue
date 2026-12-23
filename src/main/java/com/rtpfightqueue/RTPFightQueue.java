@@ -234,9 +234,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                                 Component.text(
                                         ChatColor.stripColor(
                                                 color(
-                                                        getConfig().getString(
-                                                                "messages.zone-title"
-                                                        )
+                                                        messagesConfig.getString("messages.zone-title")
                                                 )
                                         ),
                                         NamedTextColor.GOLD
@@ -244,9 +242,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                                 Component.text(
                                         ChatColor.stripColor(
                                                 color(
-                                                        getConfig().getString(
-                                                                "messages.zone-subtitle"
-                                                        )
+                                                        messagesConfig.getString("messages.zone-subtitle")
                                                 )
                                         ),
                                         NamedTextColor.WHITE
@@ -388,9 +384,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                         }
 
                         String message = color(
-                                getConfig().getString(
-                                        "messages.countdown"
-                                )
+                                messagesConfig.getString("messages.countdown")
                         ).replace(
                                 "%seconds%",
                                 String.valueOf(seconds)
@@ -454,9 +448,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
                 player.sendMessage(
                         color(
-                                getConfig().getString(
-                                        "messages.world-missing"
-                                )
+                                messagesConfig.getString("messages.world-missing")
                         ).replace(
                                 "%world%",
                                 getConfig().getString(
@@ -515,9 +507,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                             Component.text(
                                     ChatColor.stripColor(
                                             color(
-                                                    getConfig().getString(
-                                                            "messages.fight"
-                                                    )
+                                                    messagesConfig.getString("messages.fight")
                                             )
                                     ),
                                     NamedTextColor.RED
@@ -525,9 +515,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                             Component.text(
                                     ChatColor.stripColor(
                                             color(
-                                                    getConfig().getString(
-                                                            "messages.fight-subtitle"
-                                                    )
+                                                    messagesConfig.getString("messages.fight-subtitle")
                                             )
                                     ),
                                     NamedTextColor.WHITE
@@ -702,9 +690,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
             player.spawnParticle(
                     Particle.valueOf(
-                            getConfig().getString(
-                                    "effects." + key
-                            )
+                            soundsConfig.getString("particles." + key, "END_ROD")
                     ),
                     player.getLocation()
                             .add(0, 1, 0),
