@@ -16,6 +16,8 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
@@ -32,6 +34,8 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
     private final Map<UUID, Location> selections1 = new HashMap<>();
     private final Map<UUID, Location> selections2 = new HashMap<>();
     private BukkitTask countdown;
+    private FileConfiguration messagesConfig;
+    private FileConfiguration soundsConfig;
 
     @Override
     public void onEnable() {
@@ -50,6 +54,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         }
 
         saveDefaultConfig();
+        loadCustomConfigs();
 
         getServer().getPluginManager().registerEvents(this, this);
 
@@ -72,19 +77,32 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         inside.clear();
     }
 
+    private void loadCustomConfigs() {
+        if (!new File(getDataFolder(), "messages.yml").exists()) saveResource("messages.yml", false);
+        if (!new File(getDataFolder(), "sound.yml").exists()) saveResource("sound.yml", false);
+        messagesConfig = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
+        soundsConfig = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "sound.yml"));
+    }
+
+    private void reloadAllConfigs() {
+        reloadConfig();
+        loadCustomConfigs();
+    }
+
     private String color(String text) {
         return ChatColor.translateAlternateColorCodes('&', text == null ? "" : text);
     }
 
     private void send(Player player, String key) {
-        player.sendMessage(color(getConfig().getString("messages." + key, "")));
+        String prefix = messagesConfig.getString("prefix", "");
+        player.sendMessage(color(prefix + messagesConfig.getString("messages." + key, "")));
     }
 
     private void sound(Player player, String key, float pitch) {
         try {
             player.playSound(
                     player.getLocation(),
-                    Sound.valueOf(getConfig().getString("effects." + key)),
+                    Sound.valueOf(soundsConfig.getString("sounds." + key, "UI_BUTTON_CLICK")),
                     1f,
                     pitch
             );
@@ -995,7 +1013,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                         send(player, "no-permission");
                         return true;
                     }
-                    reloadConfig();
+                    reloadAllConfigs();
                     send(player, "reloaded");
                 }
 
@@ -1102,7 +1120,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
             case "reload" -> {
 
-                reloadConfig();
+                reloadAllConfigs();
 
                 send(player, "reloaded");
             }
