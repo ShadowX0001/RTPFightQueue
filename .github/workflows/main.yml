@@ -1,4 +1,4 @@
-name: Build RTPFightQueue
+name: Build ShadowXRTPQ
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: RTPFightQueue
+          name: ShadowXRTPQ
           path: target/*.jar
 
       - name: Create GitHub Release
