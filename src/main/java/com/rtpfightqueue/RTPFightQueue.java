@@ -99,14 +99,19 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
     }
 
     private void sound(Player player, String key, float pitch) {
+        if (!soundsConfig.getBoolean("settings.sounds-enabled", true)) {
+            return;
+        }
         try {
             player.playSound(
                     player.getLocation(),
                     Sound.valueOf(soundsConfig.getString("sounds." + key, "UI_BUTTON_CLICK")),
-                    1f,
-                    pitch
+                    (float) soundsConfig.getDouble("settings.volume", 1.0),
+                    (float) soundsConfig.getDouble("settings." + key + "-pitch", pitch)
             );
-        } catch (Exception ignored) {
+        } catch (IllegalArgumentException ignored) {
+            getLogger().warning("Invalid sound configured at sounds." + key + ": "
+                    + soundsConfig.getString("sounds." + key));
         }
     }
 
@@ -685,7 +690,9 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
             String key,
             int count
     ) {
-
+        if (!soundsConfig.getBoolean("settings.particles-enabled", true)) {
+            return;
+        }
         try {
 
             player.spawnParticle(
@@ -701,7 +708,9 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                     .03
             );
 
-        } catch (Exception ignored) {
+        } catch (IllegalArgumentException ignored) {
+            getLogger().warning("Invalid particle configured at particles." + key + ": "
+                    + soundsConfig.getString("particles." + key));
         }
     }
 
