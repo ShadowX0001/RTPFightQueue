@@ -1,14 +1,15 @@
-name: RTPFightQueue
-version: 1.0.0
+name: ShadowXRTPQ
+version: 1.1.0
 main: com.rtpfightqueue.RTPFightQueue
 api-version: '26.2'
-author: Custom
-description: Complete lobby RTP zone + fight queue
+author: ShadowX
+description: RTP fight queue and configurable lobby RTP zones
 
 commands:
   rtpqueue:
     description: Open the RTP Fight Queue GUI
-    usage: /rtpqueue
+    usage: /rtpqueue <join|leave|status|help>
+    aliases: [rtpq, rtpfightqueue]
   rtpzone:
     description: Create and manage RTP queue zones
     usage: /rtpzone <wand|pos1|pos2|create|enable|disable|info|reload>
