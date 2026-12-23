@@ -1,0 +1,9 @@
+# Change any Bukkit/Paper Sound or Particle enum name here.
+# Set enabled: false to disable an individual sound/particle effect.
+sounds:
+  zone-sound: BLOCK_AMETHYST_BLOCK_CHIME
+  countdown-sound: BLOCK_NOTE_BLOCK_PLING
+  fight-sound: ENTITY_ENDER_DRAGON_GROWL
+particles:
+  zone-particles: END_ROD
+  fight-particles: PORTAL
