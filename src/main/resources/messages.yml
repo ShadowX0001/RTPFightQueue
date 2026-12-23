@@ -1,0 +1,24 @@
+# All player-facing messages are editable here.
+# Supports legacy Minecraft color codes (&a, &l, etc.).
+prefix: "&8[&5&lShadowX&8] "
+messages:
+  joined: "&a⚔ You joined the fight queue."
+  left: "&e⚔ You left the fight queue."
+  zone-join: "&d⚔ You entered the fight zone!"
+  zone-leave: "&e⚔ You left the fight zone."
+  no-permission: "&cYou don't have permission."
+  world-missing: "&cRTP world &f%world% &cwas not found."
+  no-location: "&cCould not find a safe RTP location. Please try again."
+  countdown: "&5⚔ Fight starts in &f%seconds%&5!"
+  tool-given: "&aRTP Zone Tool given."
+  pos1: "&aPosition 1 set."
+  pos2: "&aPosition 2 set."
+  zone-created: "&aRTP Zone created and enabled."
+  zone-disabled: "&eRTP Zone disabled."
+  zone-enabled: "&aRTP Zone enabled."
+  reloaded: "&aAll ShadowXRTPQ configuration files reloaded successfully."
+titles:
+  zone-title: "&5&l⚔ RTP FIGHT QUEUE ⚔"
+  zone-subtitle: "&fEnter the queue • Fight other players!"
+  fight: "&c&l⚔ FIGHT! ⚔"
+  fight-subtitle: "&fFind your opponents!"
