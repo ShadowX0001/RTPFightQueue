@@ -1,6 +1,7 @@
 name: Build ShadowXRTPQ
 
 on:
+  pull_request:
   push:
     branches:
       - main
