@@ -1,4 +1,4 @@
-RTPFightQueue
+ShadowXRTPQ
 
 A lightweight RTP Fight Queue and RTP Zone plugin for Paper 26.2.
 
@@ -14,11 +14,11 @@ A lightweight RTP Fight Queue and RTP Zone plugin for Paper 26.2.
 
 📥 Installation
 
-1. Download the latest "RTPFightQueue.jar" from Releases.
+1. Download the latest "ShadowXRTPQ-1.1.0.jar" from Releases.
 2. Put the ".jar" file into your server's "plugins" folder.
 3. Restart your Paper server.
 4. Configure the plugin in:
-   "plugins/RTPFightQueue/config.yml"
+   "plugins/ShadowXRTPQ/config.yml"
 
 🎮 Commands
 
@@ -44,7 +44,7 @@ Permission| Default| Description
 
 The main configuration file is:
 
-"plugins/RTPFightQueue/config.yml"
+"plugins/ShadowXRTPQ/config.yml"
 
 You can customize the queue and RTP zone settings from there.
 
@@ -56,6 +56,19 @@ You can customize the queue and RTP zone settings from there.
 📦 Download
 
 Check the Releases section for the latest compiled ".jar".
+
+
+## Queue commands
+
+- `/rtpq join` — join the queue.
+- `/rtpq leave` — leave the queue.
+- `/rtpq status` — show queue size and countdown state.
+- `/rtpq help` — show available commands.
+- `/rtpq players` — list queued players (admin).
+- `/rtpq clear` — clear the queue and cancel its countdown (admin).
+- `/rtpq kick <player>` — remove an online player from the queue (admin).
+- `/rtpq start` — immediately start the current queue (admin).
+- `/rtpq reload` — reload the plugin configuration (admin).
 
 👤 Developer
 

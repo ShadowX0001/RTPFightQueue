@@ -16,8 +16,15 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -29,10 +36,27 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
     private final Map<UUID, Location> selections1 = new HashMap<>();
     private final Map<UUID, Location> selections2 = new HashMap<>();
     private BukkitTask countdown;
+    private FileConfiguration messagesConfig;
+    private FileConfiguration soundsConfig;
 
     @Override
     public void onEnable() {
+        File legacyConfig = new File(getDataFolder().getParentFile(), "RTPFightQueue/config.yml");
+        File currentConfig = new File(getDataFolder(), "config.yml");
+
+        if (!currentConfig.exists() && legacyConfig.isFile()) {
+            getDataFolder().mkdirs();
+            try {
+                Files.copy(legacyConfig.toPath(), currentConfig.toPath());
+                getLogger().info("Migrated configuration from the previous RTPFightQueue folder.");
+            } catch (IOException exception) {
+                getLogger().log(java.util.logging.Level.WARNING,
+                        "Could not migrate the old RTPFightQueue configuration.", exception);
+            }
+        }
+
         saveDefaultConfig();
+        loadCustomConfigs();
 
         getServer().getPluginManager().registerEvents(this, this);
 
@@ -55,23 +79,41 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         inside.clear();
     }
 
+    private void loadCustomConfigs() {
+        if (!new File(getDataFolder(), "messages.yml").exists()) saveResource("messages.yml", false);
+        if (!new File(getDataFolder(), "sound.yml").exists()) saveResource("sound.yml", false);
+        messagesConfig = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml"));
+        soundsConfig = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "sound.yml"));
+    }
+
+    private void reloadAllConfigs() {
+        reloadConfig();
+        loadCustomConfigs();
+    }
+
     private String color(String text) {
         return ChatColor.translateAlternateColorCodes('&', text == null ? "" : text);
     }
 
     private void send(Player player, String key) {
-        player.sendMessage(color(getConfig().getString("messages." + key, "")));
+        String prefix = messagesConfig.getString("prefix", "");
+        player.sendMessage(color(prefix + messagesConfig.getString("messages." + key, "")));
     }
 
     private void sound(Player player, String key, float pitch) {
+        if (!soundsConfig.getBoolean("settings.sounds-enabled", true)) {
+            return;
+        }
         try {
             player.playSound(
                     player.getLocation(),
-                    Sound.valueOf(getConfig().getString("effects." + key)),
-                    1f,
-                    pitch
+                    Sound.valueOf(soundsConfig.getString("sounds." + key, "UI_BUTTON_CLICK")),
+                    (float) soundsConfig.getDouble("settings.volume", 1.0),
+                    (float) soundsConfig.getDouble("settings." + key + "-pitch", pitch)
             );
-        } catch (Exception ignored) {
+        } catch (IllegalArgumentException ignored) {
+            getLogger().warning("Invalid sound configured at sounds." + key + ": "
+                    + soundsConfig.getString("sounds." + key));
         }
     }
 
@@ -199,9 +241,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                                 Component.text(
                                         ChatColor.stripColor(
                                                 color(
-                                                        getConfig().getString(
-                                                                "messages.zone-title"
-                                                        )
+                                                        messagesConfig.getString("messages.zone-title")
                                                 )
                                         ),
                                         NamedTextColor.GOLD
@@ -209,9 +249,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                                 Component.text(
                                         ChatColor.stripColor(
                                                 color(
-                                                        getConfig().getString(
-                                                                "messages.zone-subtitle"
-                                                        )
+                                                        messagesConfig.getString("messages.zone-subtitle")
                                                 )
                                         ),
                                         NamedTextColor.WHITE
@@ -353,9 +391,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                         }
 
                         String message = color(
-                                getConfig().getString(
-                                        "messages.countdown"
-                                )
+                                messagesConfig.getString("messages.countdown")
                         ).replace(
                                 "%seconds%",
                                 String.valueOf(seconds)
@@ -419,9 +455,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
                 player.sendMessage(
                         color(
-                                getConfig().getString(
-                                        "messages.world-missing"
-                                )
+                                messagesConfig.getString("messages.world-missing")
                         ).replace(
                                 "%world%",
                                 getConfig().getString(
@@ -480,9 +514,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                             Component.text(
                                     ChatColor.stripColor(
                                             color(
-                                                    getConfig().getString(
-                                                            "messages.fight"
-                                                    )
+                                                    messagesConfig.getString("messages.fight")
                                             )
                                     ),
                                     NamedTextColor.RED
@@ -490,9 +522,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                             Component.text(
                                     ChatColor.stripColor(
                                             color(
-                                                    getConfig().getString(
-                                                            "messages.fight-subtitle"
-                                                    )
+                                                    messagesConfig.getString("messages.fight-subtitle")
                                             )
                                     ),
                                     NamedTextColor.WHITE
@@ -662,14 +692,14 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
             String key,
             int count
     ) {
-
+        if (!soundsConfig.getBoolean("settings.particles-enabled", true)) {
+            return;
+        }
         try {
 
             player.spawnParticle(
                     Particle.valueOf(
-                            getConfig().getString(
-                                    "effects." + key
-                            )
+                            soundsConfig.getString("particles." + key, "END_ROD")
                     ),
                     player.getLocation()
                             .add(0, 1, 0),
@@ -680,99 +710,88 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                     .03
             );
 
-        } catch (Exception ignored) {
+        } catch (IllegalArgumentException ignored) {
+            getLogger().warning("Invalid particle configured at particles." + key + ": "
+                    + soundsConfig.getString("particles." + key));
         }
     }
 
+    private NamespacedKey zoneToolKey() {
+        return new NamespacedKey(this, "rtp_zone_tool");
+    }
+
     private ItemStack zoneTool() {
+        ItemStack item = new ItemStack(Material.BLAZE_ROD);
+        ItemMeta meta = item.getItemMeta();
 
-        ItemStack item =
-                new ItemStack(Material.BLAZE_ROD);
-
-        ItemMeta meta =
-                item.getItemMeta();
-
-        meta.displayName(
-                Component.text(
-                        "⚔ RTP Zone Tool",
-                        NamedTextColor.GOLD
-                )
-        );
-
-        meta.lore(
-                List.of(
-                        Component.text(
-                                "Left click = Position 1"
-                        ),
-                        Component.text(
-                                "Right click = Position 2"
-                        )
-                )
+        meta.displayName(Component.text("⚔ RTP Zone Tool", NamedTextColor.GOLD));
+        meta.lore(List.of(
+                Component.text("Left click a block = Position 1"),
+                Component.text("Right click a block = Position 2")
+        ));
+        meta.getPersistentDataContainer().set(
+                zoneToolKey(),
+                PersistentDataType.BYTE,
+                (byte) 1
         );
 
         item.setItemMeta(meta);
-
         return item;
     }
 
     @EventHandler
     public void onTool(PlayerInteractEvent event) {
-
         Player player = event.getPlayer();
+        ItemStack held = event.getItem();
 
         if (!player.hasPermission("rtpqueue.admin")
-                || event.getItem() == null
-                || event.getItem().getType() != Material.BLAZE_ROD) {
+                || held == null
+                || held.getType() != Material.BLAZE_ROD) {
             return;
         }
 
-        ItemMeta meta =
-                event.getItem().getItemMeta();
-
+        ItemMeta meta = held.getItemMeta();
         if (meta == null
-                || meta.displayName() == null
-                || !meta.displayName()
-                .toString()
-                .contains("RTP Zone Tool")) {
+                || !meta.getPersistentDataContainer().has(
+                        zoneToolKey(),
+                        PersistentDataType.BYTE
+                )) {
             return;
         }
 
-        if (event.getAction() == Action.LEFT_CLICK_BLOCK
-                || event.getAction() == Action.LEFT_CLICK_AIR) {
+        Action action = event.getAction();
+        boolean firstPosition = action == Action.LEFT_CLICK_BLOCK
+                || action == Action.LEFT_CLICK_AIR;
+        boolean secondPosition = action == Action.RIGHT_CLICK_BLOCK
+                || action == Action.RIGHT_CLICK_AIR;
 
-            selections1.put(
-                    player.getUniqueId(),
-                    player.getLocation().clone()
-            );
-
-            saveCfgLoc(
-                    "zone.pos1",
-                    player.getLocation()
-            );
-
-            send(player, "pos1");
-
-            event.setCancelled(true);
-
-        } else if (
-                event.getAction() == Action.RIGHT_CLICK_BLOCK
-                        || event.getAction() == Action.RIGHT_CLICK_AIR
-        ) {
-
-            selections2.put(
-                    player.getUniqueId(),
-                    player.getLocation().clone()
-            );
-
-            saveCfgLoc(
-                    "zone.pos2",
-                    player.getLocation()
-            );
-
-            send(player, "pos2");
-
-            event.setCancelled(true);
+        if (!firstPosition && !secondPosition) {
+            return;
         }
+
+        Block target = event.getClickedBlock();
+        if (target == null) {
+            target = player.getTargetBlockExact(6);
+        }
+
+        if (target == null) {
+            send(player, "no-location");
+            event.setCancelled(true);
+            return;
+        }
+
+        Location selected = target.getLocation();
+        if (firstPosition) {
+            selections1.put(player.getUniqueId(), selected.clone());
+            saveCfgLoc("zone.pos1", selected);
+            send(player, "pos1");
+        } else {
+            selections2.put(player.getUniqueId(), selected.clone());
+            saveCfgLoc("zone.pos2", selected);
+            send(player, "pos2");
+        }
+
+        event.setCancelled(true);
     }
 
     private Location cfgLoc(String path) {
@@ -870,6 +889,16 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
             switch (args[0].toLowerCase()) {
 
+                case "help" -> {
+                    player.sendMessage(color("&6&lShadowXRTPQ &7Commands:"));
+                    player.sendMessage(color("&e/rtpq join &7- Join queue"));
+                    player.sendMessage(color("&e/rtpq leave &7- Leave queue"));
+                    player.sendMessage(color("&e/rtpq status &7- Queue status"));
+                    if (player.hasPermission("rtpqueue.admin")) {
+                        player.sendMessage(color("&c/rtpq players, clear, kick <player>, start, reload &7- Admin"));
+                    }
+                }
+
                 case "join" -> {
 
                     if (queue.add(
@@ -893,10 +922,84 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
                     updateActionbar();
                 }
 
-                case "status" ->
-                        player.sendMessage(
-                                "Queue: " + queue.size()
-                        );
+                case "status" -> {
+                    player.sendMessage(color("&6Queue: &f" + queue.size()
+                            + " &8| &7Countdown: &f" + (countdown == null ? "inactive" : "running")));
+                }
+
+                case "players" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    String names = queue.stream()
+                            .map(Bukkit::getPlayer)
+                            .filter(Objects::nonNull)
+                            .map(Player::getName)
+                            .reduce((a, b) -> a + ", " + b)
+                            .orElse("Nobody");
+                    player.sendMessage(color("&6Queued players (&f" + queue.size() + "&6): &f" + names));
+                }
+
+                case "clear" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    queue.clear();
+                    inside.clear();
+                    if (countdown != null) {
+                        countdown.cancel();
+                        countdown = null;
+                    }
+                    updateActionbar();
+                    player.sendMessage(color("&aQueue cleared."));
+                }
+
+                case "kick" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    if (args.length < 2) {
+                        player.sendMessage(color("&cUsage: /rtpq kick <player>"));
+                        return true;
+                    }
+                    Player target = Bukkit.getPlayerExact(args[1]);
+                    if (target == null || !queue.remove(target.getUniqueId())) {
+                        player.sendMessage(color("&cThat player is not online or not queued."));
+                        return true;
+                    }
+                    inside.remove(target.getUniqueId());
+                    send(target, "left");
+                    player.sendMessage(color("&aRemoved &f" + target.getName() + " &afrom the queue."));
+                    updateActionbar();
+                }
+
+                case "start" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    if (queue.isEmpty()) {
+                        player.sendMessage(color("&cThe queue is empty."));
+                        return true;
+                    }
+                    if (countdown != null) {
+                        countdown.cancel();
+                        countdown = null;
+                    }
+                    startFight();
+                }
+
+                case "reload" -> {
+                    if (!player.hasPermission("rtpqueue.admin")) {
+                        send(player, "no-permission");
+                        return true;
+                    }
+                    reloadAllConfigs();
+                    send(player, "reloaded");
+                }
 
                 default ->
                         openGui(player);
@@ -1001,7 +1104,7 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
 
             case "reload" -> {
 
-                reloadConfig();
+                reloadAllConfigs();
 
                 send(player, "reloaded");
             }
@@ -1025,11 +1128,13 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         if (command.getName()
                 .equalsIgnoreCase("rtpqueue")) {
 
-            return List.of(
-                    "join",
-                    "leave",
-                    "status"
-            );
+            List<String> suggestions = new ArrayList<>(List.of("join", "leave", "status", "help"));
+            if (sender.hasPermission("rtpqueue.admin")) {
+                suggestions.addAll(List.of("players", "clear", "kick", "start", "reload"));
+            }
+            return suggestions.stream()
+                    .filter(value -> value.startsWith(args[0].toLowerCase()))
+                    .toList();
         }
 
         return List.of(
