@@ -16,6 +16,8 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scheduler.BukkitTask;
@@ -714,95 +716,82 @@ public final class RTPFightQueue extends JavaPlugin implements Listener, TabExec
         }
     }
 
+    private NamespacedKey zoneToolKey() {
+        return new NamespacedKey(this, "rtp_zone_tool");
+    }
+
     private ItemStack zoneTool() {
+        ItemStack item = new ItemStack(Material.BLAZE_ROD);
+        ItemMeta meta = item.getItemMeta();
 
-        ItemStack item =
-                new ItemStack(Material.BLAZE_ROD);
-
-        ItemMeta meta =
-                item.getItemMeta();
-
-        meta.displayName(
-                Component.text(
-                        "⚔ RTP Zone Tool",
-                        NamedTextColor.GOLD
-                )
-        );
-
-        meta.lore(
-                List.of(
-                        Component.text(
-                                "Left click = Position 1"
-                        ),
-                        Component.text(
-                                "Right click = Position 2"
-                        )
-                )
+        meta.displayName(Component.text("⚔ RTP Zone Tool", NamedTextColor.GOLD));
+        meta.lore(List.of(
+                Component.text("Left click a block = Position 1"),
+                Component.text("Right click a block = Position 2")
+        ));
+        meta.getPersistentDataContainer().set(
+                zoneToolKey(),
+                PersistentDataType.BYTE,
+                (byte) 1
         );
 
         item.setItemMeta(meta);
-
         return item;
     }
 
     @EventHandler
     public void onTool(PlayerInteractEvent event) {
-
         Player player = event.getPlayer();
+        ItemStack held = event.getItem();
 
         if (!player.hasPermission("rtpqueue.admin")
-                || event.getItem() == null
-                || event.getItem().getType() != Material.BLAZE_ROD) {
+                || held == null
+                || held.getType() != Material.BLAZE_ROD) {
             return;
         }
 
-        ItemMeta meta =
-                event.getItem().getItemMeta();
-
+        ItemMeta meta = held.getItemMeta();
         if (meta == null
-                || meta.displayName() == null
-                || !meta.displayName()
-                .toString()
-                .contains("RTP Zone Tool")) {
+                || !meta.getPersistentDataContainer().has(
+                        zoneToolKey(),
+                        PersistentDataType.BYTE
+                )) {
             return;
         }
 
-        if (event.getAction() == Action.LEFT_CLICK_BLOCK
-                || event.getAction() == Action.LEFT_CLICK_AIR) {
+        Action action = event.getAction();
+        boolean firstPosition = action == Action.LEFT_CLICK_BLOCK
+                || action == Action.LEFT_CLICK_AIR;
+        boolean secondPosition = action == Action.RIGHT_CLICK_BLOCK
+                || action == Action.RIGHT_CLICK_AIR;
 
-            selections1.put(
-                    player.getUniqueId(),
-                    player.getLocation().clone()
-            );
-
-            saveCfgLoc(
-                    "zone.pos1",
-                    player.getLocation()
-            );
-
-            send(player, "pos1");
-
-            event.setCancelled(true);
-
-        } else if (
-                event.getAction() == Action.RIGHT_CLICK_BLOCK
-                        || event.getAction() == Action.RIGHT_CLICK_AIR
-        ) {
-
-            selections2.put(
-                    player.getUniqueId(),
-                    player.getLocation().clone()
-            );
-
-            saveCfgLoc(
-                    "zone.pos2",
-                    player.getLocation()
-            );
-
-            send(player, "pos2");
-
-            event.setCancelled(true);
+        if (!firstPosition && !secondPosition) {
+            return;
         }
+
+        Block target = event.getClickedBlock();
+        if (target == null) {
+            target = player.getTargetBlockExact(6);
+        }
+
+        if (target == null) {
+            send(player, "no-location");
+            event.setCancelled(true);
+            return;
+        }
+
+        Location selected = target.getLocation();
+        if (firstPosition) {
+            selections1.put(player.getUniqueId(), selected.clone());
+            saveCfgLoc("zone.pos1", selected);
+            send(player, "pos1");
+        } else {
+            selections2.put(player.getUniqueId(), selected.clone());
+            saveCfgLoc("zone.pos2", selected);
+            send(player, "pos2");
+        }
+
+        event.setCancelled(true);
     }
 
     private Location cfgLoc(String path) {
